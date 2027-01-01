@@ -4,7 +4,7 @@ uso: sesgos_cpu.py comprobar | sesgos_cpu.py CAMPO DESDE HASTA [muestras=800]   
 ROBUSTO=1 en el entorno: con la parte libre por captura.
 CAMPO: parejo, una, tres, cambian, mitad, cercanas, cercanas_cambian"""
 import sys, os, csv, time, numpy as np; from numba import njit, prange; from scipy.special import j0, logsumexp
-A = os.path.dirname(os.path.abspath(__file__)); Z = np.load(os.path.join(A, 'datos_sesgo.npz')); f, r, R, TE, eta = Z['f'], Z['r'], Z['R'], Z['TE'], float(Z['eta']); REAL = {k: Z[k].astype(float) for k in ('L', 'SI', 'IM')}; DR = R[1]-R[0]; NF, NP = len(f), len(r)
+A = os.path.dirname(os.path.abspath(__file__)); Z = np.load(os.path.join(A, os.environ.get('DATOS', 'datos_sesgo.npz'))); f, r, R, TE, eta = Z['f'], Z['r'], Z['R'], Z['TE'], float(Z['eta']); REAL = {k: Z[k].astype(float) for k in ('L', 'SI', 'IM')}; DR = R[1]-R[0]; NF, NP = len(f), len(r)
 XT = np.arange(0, 400, .002); JT = j0(XT); ROB = bool(os.environ.get('ROBUSTO'))      # cada captura puede apartarse de las fuentes compartidas con probabilidad e (una incógnita más)
 @njit(parallel=True, fastmath=True, cache=True)
 def nucleo(K, D, G, L, SI, IM, W, r, TE, R0, DR, eta, JT, EP):
@@ -58,7 +58,7 @@ def simula(campo, s):
         for m in range(ne):
             if cerca: a, b = np.hypot(dd[m]*np.cos(t[m])+r[i]/2, dd[m]*np.sin(t[m])), np.hypot(dd[m]*np.cos(t[m])-r[i]/2, dd[m]*np.sin(t[m])); K = K+w[m+1]*np.sqrt(4*a*b)/(a+b)*np.exp(1j*k*(a-b))
             else: K = K+w[m+1]*np.exp(1j*k*r[i]*np.cos(t[m]))
-        l = REAL['L'][i]; e = np.exp(l-l.max(1, keepdims=True)); e /= e.sum(1, keepdims=True); mu = e@R; sr = np.sqrt((e*(R-mu[:, None])**2).sum(1)); si = np.median(REAL['SI'][i], 1); te = g.uniform(.4, .95); z = g.standard_normal((2, NF+4)); z = np.apply_along_axis(lambda x: np.convolve(x, [.35, 1, .35], 'same')[2:-2], 1, z)/np.sqrt(1+2*.35**2)
+        l = REAL['L'][i]; e = np.exp(l-l.max(1, keepdims=True)); e /= e.sum(1, keepdims=True); mu = e@R; sr = np.sqrt((e*(R-mu[:, None])**2).sum(1)); si = np.median(REAL['SI'][i], 1); te = Z['TT'][g.integers(len(Z['TT']))] if 'TT' in Z.files else g.uniform(.4, .95); z = g.standard_normal((2, NF+4)); z = np.apply_along_axis(lambda x: np.convolve(x, [.35, 1, .35], 'same')[2:-2], 1, z)/np.sqrt(1+2*.35**2)
         a = -.5*((R-(te*K.real+sr*z[0])[:, None])/sr[:, None])**2; a -= np.log(np.trapezoid(np.exp(a), R, axis=1)/2)[:, None]; T['L'][i] = a; T['SI'][i] = si[:, None]; T['IM'][i] = (te*K.imag+si*z[1])[:, None]
     return c0, T
 def una(campo, s, n):

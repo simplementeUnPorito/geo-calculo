@@ -12,6 +12,7 @@ cobertura 35–55 % en sesgos.py. Promediada con previa uniforme en ángulo, la 
 uso: sesgos_libre.py comprobar | sesgos_libre.py CAMPO DESDE HASTA [muestras=800] [NPHI=4]  → sesgos_libre_CAMPO.csv"""
 import sys, os, csv, time, numpy as np; from numba import njit, prange; from scipy.special import logsumexp
 import sesgos_cpu as S
+TT = np.asarray(S.Z['TT'], float) if 'TT' in S.Z.files else np.repeat(S.TE[:, None], S.NF, 1)      # fracción de campo común: por frecuencia si el archivo la trae
 @njit(parallel=True, fastmath=True, cache=True)
 def nucleo_libre(K, D, G, L, SI, IM, W, PH, r, TE, R0, DR, eta, JT):
     n, NF = K.shape; NP, NW, NT = len(r), len(W), len(TE); N = W.shape[1]-2; NR = L.shape[2]; o = np.zeros(n)
@@ -33,7 +34,7 @@ def nucleo_libre(K, D, G, L, SI, IM, W, PH, r, TE, R0, DR, eta, JT):
                     v = 0.
                     for q in range(NF):
                         re = RE[q]; im = IMG[q]
-                        x = min(max((TE[t]*re-R0)/DR, 0.), NR-1.); j = min(int(x), NR-2); x -= j; d = SI[i, q, j]*(1-x)+SI[i, q, j+1]*x; e = (TE[t]*im-IM[i, q, j]*(1-x)-IM[i, q, j+1]*x)/d
+                        x = min(max((TE[t, q]*re-R0)/DR, 0.), NR-1.); j = min(int(x), NR-2); x -= j; d = SI[i, q, j]*(1-x)+SI[i, q, j+1]*x; e = (TE[t, q]*im-IM[i, q, j]*(1-x)-IM[i, q, j+1]*x)/d
                         v += np.log(.95*np.exp(L[i, q, j]*(1-x)+L[i, q, j+1]*x-.5*e*e)*.7978845608/d+.05)
                     T[h] = v*eta; h += 1
             mx = T.max(); tot += mx+np.log(np.exp(T-mx).mean())
@@ -46,7 +47,7 @@ class ML(S.M):
         u = g.random(NW); s.WL = np.repeat(W, nphi, 0); s.PH = (np.pi*(np.arange(nphi)[None]+u[:, None])/nphi).ravel()
     def __call__(s, u):
         N = s.N; th = np.pi*u[:, :N]; D = 15*np.exp(u[:, N:2*N]*np.log(1000/15)); X, Y = (D*np.cos(th))[..., None], (D*np.sin(th))[..., None]; d1, d2 = np.hypot(X+S.r/2, Y), np.hypot(X-S.r/2, Y)
-        return nucleo_libre(2*np.pi*S.f/s.c(u[:, 2*N:]), d1-d2, np.sqrt(4*d1*d2)/(d1+d2), s.T['L'], s.T['SI'], s.T['IM'], s.WL, s.PH, S.r, S.TE, S.R[0], S.DR, S.eta, S.JT)
+        return nucleo_libre(2*np.pi*S.f/s.c(u[:, 2*N:]), d1-d2, np.sqrt(4*d1*d2)/(d1+d2), s.T['L'], s.T['SI'], s.T['IM'], s.WL, s.PH, S.r, TT, S.R[0], S.DR, S.eta, S.JT)
 def una(campo, s, n, nphi):
     c0, T = S.simula(campo, s); lz, C = [], []
     for N in range(5): m = ML(N, T, nphi=nphi); z, X = S.smc(m, 2*N+2, s, n); lz.append(z); C.append(m.c(X[:, 2*N:])[:, [0, S.NF//2, -1]])
