@@ -6,7 +6,7 @@ import sys, os, csv, time, numpy as np; from scipy.special import logsumexp, j0
 from numba import njit, prange
 import sesgos_cpu as S, sesgos_libre as SL
 _o = np.argsort(SL.TT.mean(1)); TODAS = SL.TT; SL.TT = np.array([TODAS[q].mean(0) for q in np.array_split(_o, 12)])      # el ajuste promedia sobre 12 niveles de campo común; la simulación sortea entre los 32
-FT = (.25, .35, .5, .7, 1., 1.25); F0 = .5; AJENOS = .1; JF = (0, S.NF//2, S.NF-1)
+FT = tuple(map(float, os.environ.get('TEMPS', '.25 .35 .5 .7 1. 1.25').split())); F0 = float(os.environ.get('BASE', '.5')); AJENOS = .1; JF = (0, S.NF//2, S.NF-1)
 NI, PR = 81, 2
 @njit(cache=True, fastmath=True)
 def tabla(L, SI, IM):

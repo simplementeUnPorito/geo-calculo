@@ -1,1 +1,1 @@
-calibracion de la temperatura, semillas 0-59
+pesos bajos, semillas 200-259
