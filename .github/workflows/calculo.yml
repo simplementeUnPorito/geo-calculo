@@ -1,0 +1,95 @@
+name: simulaciones
+on: {push: {branches: [main], paths: [LANZAR.txt]}}
+permissions: {contents: read}
+jobs:
+  parte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        tarea:
+          - "000 cambian 16 18"
+          - "001 cambian 18 20"
+          - "002 cambian 20 22"
+          - "003 cambian 22 24"
+          - "004 cambian 24 26"
+          - "005 cambian 26 28"
+          - "006 cambian 28 30"
+          - "007 cambian 30 32"
+          - "008 cambian 32 34"
+          - "009 cambian 34 36"
+          - "010 cambian 36 38"
+          - "011 cambian 38 40"
+          - "012 cambian 40 42"
+          - "013 cambian 42 44"
+          - "014 cambian 44 46"
+          - "015 cambian 46 48"
+          - "016 cambian 48 50"
+          - "017 cambian 50 52"
+          - "018 cambian 52 54"
+          - "019 cambian 54 56"
+          - "020 cambian 56 58"
+          - "021 cambian 58 60"
+          - "022 tres 0 2"
+          - "023 parejo 0 2"
+          - "024 mitad 0 2"
+          - "025 cercanas 0 2"
+          - "026 tres 2 4"
+          - "027 parejo 2 4"
+          - "028 mitad 2 4"
+          - "029 cercanas 2 4"
+          - "030 tres 4 6"
+          - "031 parejo 4 6"
+          - "032 mitad 4 6"
+          - "033 cercanas 4 6"
+          - "034 tres 6 8"
+          - "035 parejo 6 8"
+          - "036 mitad 6 8"
+          - "037 cercanas 6 8"
+          - "038 tres 8 10"
+          - "039 parejo 8 10"
+          - "040 mitad 8 10"
+          - "041 cercanas 8 10"
+          - "042 tres 10 12"
+          - "043 parejo 10 12"
+          - "044 mitad 10 12"
+          - "045 cercanas 10 12"
+          - "046 tres 12 14"
+          - "047 parejo 12 14"
+          - "048 mitad 12 14"
+          - "049 cercanas 12 14"
+          - "050 tres 14 16"
+          - "051 parejo 14 16"
+          - "052 mitad 14 16"
+          - "053 cercanas 14 16"
+          - "054 tres 16 18"
+          - "055 parejo 16 18"
+          - "056 mitad 16 18"
+          - "057 cercanas 16 18"
+          - "058 tres 18 20"
+          - "059 parejo 18 20"
+          - "060 mitad 18 20"
+          - "061 cercanas 18 20"
+          - "062 tres 20 22"
+          - "063 parejo 20 22"
+          - "064 mitad 20 22"
+          - "065 cercanas 20 22"
+          - "066 tres 22 24"
+          - "067 parejo 22 24"
+          - "068 mitad 22 24"
+          - "069 cercanas 22 24"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy scipy numba
+      - env: {ROBUSTO: '1', TAREA: '${{ matrix.tarea }}'}
+        run: |
+          set -- $TAREA; echo "N=$1" >> $GITHUB_ENV; shift
+          env -u ROBUSTO python sesgos_cpu.py comprobar
+          python sesgos_cpu.py "$@"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'parte-${{ env.N }}', path: 'sesgos_*.csv', retention-days: 14}
