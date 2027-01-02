@@ -4,61 +4,47 @@ permissions: {contents: read}
 jobs:
   parte:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       max-parallel: 20
       matrix:
         tarea:
-          - "100 tres 200 206 400 0 2"
-          - "101 una 200 206 400 0 2"
-          - "102 cambian 200 206 400 0 2"
-          - "103 parejo 200 206 400 0 2"
-          - "104 tres 206 212 400 0 2"
-          - "105 una 206 212 400 0 2"
-          - "106 cambian 206 212 400 0 2"
-          - "107 parejo 206 212 400 0 2"
-          - "108 tres 212 218 400 0 2"
-          - "109 una 212 218 400 0 2"
-          - "110 cambian 212 218 400 0 2"
-          - "111 parejo 212 218 400 0 2"
-          - "112 tres 218 224 400 0 2"
-          - "113 una 218 224 400 0 2"
-          - "114 cambian 218 224 400 0 2"
-          - "115 parejo 218 224 400 0 2"
-          - "116 tres 224 230 400 0 2"
-          - "117 una 224 230 400 0 2"
-          - "118 cambian 224 230 400 0 2"
-          - "119 parejo 224 230 400 0 2"
-          - "120 tres 230 236 400 0 2"
-          - "121 una 230 236 400 0 2"
-          - "122 cambian 230 236 400 0 2"
-          - "123 parejo 230 236 400 0 2"
-          - "124 tres 236 242 400 0 2"
-          - "125 una 236 242 400 0 2"
-          - "126 cambian 236 242 400 0 2"
-          - "127 parejo 236 242 400 0 2"
-          - "128 tres 242 248 400 0 2"
-          - "129 una 242 248 400 0 2"
-          - "130 cambian 242 248 400 0 2"
-          - "131 parejo 242 248 400 0 2"
-          - "132 tres 248 254 400 0 2"
-          - "133 una 248 254 400 0 2"
-          - "134 cambian 248 254 400 0 2"
-          - "135 parejo 248 254 400 0 2"
-          - "136 tres 254 260 400 0 2"
-          - "137 una 254 260 400 0 2"
-          - "138 cambian 254 260 400 0 2"
-          - "139 parejo 254 260 400 0 2"
+          - "200 comun tres 0 4 ambas"
+          - "201 comun tres 4 8 ambas"
+          - "202 comun tres 8 12 ambas"
+          - "203 comun tres 12 16 ambas"
+          - "204 comun tres 16 20 ambas"
+          - "205 comun tres 20 24 ambas"
+          - "206 uno tres 0 8 apr"
+          - "207 uno tres 8 16 apr"
+          - "208 uno tres 16 24 apr"
+          - "209 libre tres 0 8 apr"
+          - "210 libre tres 8 16 apr"
+          - "211 libre tres 16 24 apr"
+          - "212 comun cambian 0 4 ambas"
+          - "213 comun cambian 4 8 ambas"
+          - "214 comun cambian 8 12 ambas"
+          - "215 comun cambian 12 16 ambas"
+          - "216 comun cambian 16 20 ambas"
+          - "217 comun cambian 20 24 ambas"
+          - "218 uno cambian 0 8 apr"
+          - "219 uno cambian 8 16 apr"
+          - "220 uno cambian 16 24 apr"
+          - "221 libre cambian 0 8 apr"
+          - "222 libre cambian 8 16 apr"
+          - "223 libre cambian 16 24 apr"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q numpy scipy numba
-      - env: {TAREA: '${{ matrix.tarea }}', DATOS: datos_momentos.npz, TEMPS: '.06 .1 .15 .2 .25 .35 .5', BASE: '.2'}
+      - env: {TAREA: '${{ matrix.tarea }}', DATOS: datos_momentos.npz, TEMPS: '.2 .25 .31 .35 .5 .7 1.', NUMBA_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1'}
         run: |
-          set -- $TAREA; echo "N=$1" >> $GITHUB_ENV; shift
-          python sesgos_cal.py "$@"
+          set -- $TAREA; echo "N=$1" >> $GITHUB_ENV; export SIMT=$2; C=$3; mkdir -p sal
+          una() { d=$(mktemp -d); cp *.py *.npz $d; (cd $d; python sesgos_A.py $2 $3 $(($3+1)) > log.txt 2>&1 || tail -n 3 log.txt); cp $d/cal_*.csv sal/$1_$2_$3.csv; }
+          export -f una; a=$4; b=$5; export AJUSTES=$6
+          seq $a $((b-1)) | xargs -P 4 -I{} bash -c "una $SIMT $C {}"; ls sal | wc -l
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'cal-${{ env.N }}', path: 'cal_*.csv', retention-days: 14}
+        with: {name: 'apr-${{ env.N }}', path: 'sal/*.csv', retention-days: 14}
